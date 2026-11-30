@@ -91,7 +91,7 @@ jobs:
       
   monkci-4:
     name: Monk CI-4
-    runs-on: monkci-ubuntu-24.04-32
+    runs-on: monkci-ubuntu-24.04-4
     defaults:
       run:
         working-directory: upstream
