@@ -25,6 +25,8 @@
             - { vcpu: 8,  mem: 16 }
             - { vcpu: 16, mem: 32 }
             - { vcpu: 32, mem: 64 }
+          exclude:
+            - { provider: checklane, vcpu: 32 } # Checklane tops out at 16 vCPU
       defaults:
         run:
           working-directory: upstream
