@@ -1,8 +1,5 @@
-  name: Benchmark
+  name: Benchmark runners provider
   on:
-    push:
-      branches:
-        - '**'
     workflow_dispatch: {}
 
   jobs:
