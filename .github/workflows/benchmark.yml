@@ -1,124 +1,43 @@
-name: Benchmark
-on:
-  push:
-    branches:
-      - '**'
-  workflow_dispatch: {}
-jobs:
-  # BlackSmith-remote-cache:
-  #   name: BlackSmith with Remote Cache
-  #   runs-on: blacksmith-4vcpu-ubuntu-2404 
-  #   defaults:
-  #     run:
-  #       working-directory: upstream
-  #   env:
-  #     RUSTC_WRAPPER: "sccache"
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         submodules: recursive
-  #     - name: Run sccache-cache
-  #       uses: mozilla-actions/sccache-action@v0.0.7
-  #     - run: ./script/linux # Install Dependencies
-  #     - run: cargo build --release
-  BlackSmith:
-    name: BlackSmith
-    runs-on: blacksmith-32vcpu-ubuntu-2404 
-    defaults:
-      run:
-        working-directory: upstream
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.7
-      - run: ./script/linux # Install Dependencies
-      - run: cargo build --release
-      
-  github:
-    name: Github
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: upstream
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.7
-      - run: ./script/linux # Install Dependencies
-      - run: cargo build --release
-      
-  monkci:
-    name: Monk CI
-    runs-on: monkci-ubuntu-24.04-32
-    defaults:
-      run:
-        working-directory: upstream
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.7
-      - run: ./script/linux # Install Dependencies
-      - run: cargo build --release
+  name: Benchmark
+  on:
+    push:
+      branches:
+        - '**'
+    workflow_dispatch: {}
 
-  BlackSmith-4:
-    name: BlackSmith-4
-    runs-on: blacksmith-4vcpu-ubuntu-2404 
-    defaults:
-      run:
-        working-directory: upstream
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.7
-      - run: ./script/linux # Install Dependencies
-      - run: cargo build --release
-      
-  monkci-4:
-    name: Monk CI-4
-    runs-on: monkci-ubuntu-24.04-4
-    defaults:
-      run:
-        working-directory: upstream
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.7
-      - run: ./script/linux # Install Dependencies
-      - run: cargo build --release
-
-  checkmate-4:
-    name: checkmate-4
-    runs-on: checklane-4vcpu
-    defaults:
-      run:
-        working-directory: upstream
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.7
-      - run: ./script/linux # Install Dependencies
-      - run: cargo build --release
+  jobs:
+    bench:
+      name: ${{ matrix.provider }}-${{ matrix.vcpu }}
+      runs-on: ${{ format(matrix.label, matrix.vcpu, matrix.mem) }}
+      strategy:
+        fail-fast: false # one provider failing must not cancel the rest
+        matrix:
+          provider: [blacksmith, depot, namespace, warpbuild, checklane, avrea, monkci]
+          vcpu: [4, 8, 16, 32]
+          include:
+            # runner label per provider: {0} = vcpu, {1} = memory GB (only Namespace uses it)
+            - { provider: blacksmith, label: 'blacksmith-{0}vcpu-ubuntu-2404' }
+            - { provider: depot,      label: 'depot-ubuntu-24.04-{0}' }
+            - { provider: namespace,  label: 'nscloud-ubuntu-24.04-amd64-{0}x{1}' }
+            - { provider: warpbuild,  label: 'warp-ubuntu-2404-x64-{0}x' }
+            - { provider: checklane,  label: 'checklane-{0}vcpu' }
+            - { provider: avrea,      label: 'avrea-ubuntu-latest-{0}-vcpu' }
+            - { provider: monkci,     label: 'monkci-ubuntu-24.04-{0}' }
+            # memory for Namespace shapes (2 GB per vCPU)
+            - { vcpu: 4,  mem: 8 }
+            - { vcpu: 8,  mem: 16 }
+            - { vcpu: 16, mem: 32 }
+            - { vcpu: 32, mem: 64 }
+      defaults:
+        run:
+          working-directory: upstream
+      steps:
+        - uses: actions/checkout@v4
+          with:
+            submodules: recursive
+        - name: Install Rust
+          uses: dtolnay/rust-toolchain@stable
+        - name: Run sccache-cache
+          uses: mozilla-actions/sccache-action@v0.0.7
+        - run: ./script/linux # Install Dependencies
+        - run: cargo build --release
