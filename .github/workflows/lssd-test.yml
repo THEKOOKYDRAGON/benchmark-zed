@@ -1,0 +1,41 @@
+name: Benchmark MonkCI prod vs local-SSD runners
+on:
+  workflow_dispatch: {}
+
+jobs:
+  bench:
+    name: ${{ matrix.vcpu }}vcpu-${{ matrix.kind }}
+    runs-on: ${{ matrix.label }}
+    strategy:
+      fail-fast: false # one runner failing must not cancel the rest
+      matrix:
+        include:
+          # Each size runs once on the prod runner and once on its local-SSD test VM.
+          - { vcpu: 4,  kind: prod,        label: monkci-ubuntu-24.04-4 }
+          - { vcpu: 4,  kind: c4-lssd,     label: bench-c4-4-lssd }
+          - { vcpu: 8,  kind: prod,        label: monkci-ubuntu-24.04-8 }
+          - { vcpu: 8,  kind: c4d-lssd,    label: bench-c4d-8-lssd }
+          - { vcpu: 32, kind: prod,        label: monkci-ubuntu-24.04-32 }
+          - { vcpu: 32, kind: c4d-lssd,    label: bench-c4d-32-lssd }
+    defaults:
+      run:
+        working-directory: upstream
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - run: ./script/linux # Install Dependencies
+      # Download crates before timing, so the build step measures compile + disk, not network.
+      - run: cargo fetch
+      # Hardware-only: no compiler cache anywhere, and no leftover target/ (test VMs are persistent).
+      - name: Cold build, no compiler cache
+        run: |
+          test -z "${RUSTC_WRAPPER:-}" || { echo "RUSTC_WRAPPER=$RUSTC_WRAPPER is set; this must be a cache-free build"; exit 1; }
+          cargo clean
+      - name: cargo build --release (timed)
+        run: |
+          start=$SECONDS
+          cargo build --release
+          echo "| ${{ matrix.vcpu }} vCPU | ${{ matrix.kind }} | \`${{ matrix.label }}\` | $(lscpu | sed -n 's/^Model name: *//p') | $((SECONDS - start)) s |" >> "$GITHUB_STEP_SUMMARY"
