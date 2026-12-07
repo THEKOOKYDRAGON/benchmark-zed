@@ -1,0 +1,120 @@
+name: Runner benchmark v2 (repeated, monitored)
+# Each matrix job is a fresh VM. Per job: fixed-work sysbench (1 thread and all threads),
+# then a cold `cargo build --release` of Zed, timed with GNU time while mpstat/iostat/PSI
+# record what limited it. The `aggregate` job turns all runs into median/spread tables.
+# Needs .github/scripts/aggregate_bench.py in this repo (copy it from runner-benchmarks/scripts/).
+on:
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: 'Repeat numbers as a JSON array. Each one is a separate fresh VM per runner.'
+        default: '[1,2,3,4,5]'
+        required: true
+
+env:
+  SYSBENCH_EVENTS: 50000 # per thread; about 10 s on one current core
+
+jobs:
+  bench:
+    name: ${{ matrix.provider }}-${{ matrix.vcpu }}-r${{ matrix.run }}
+    runs-on: ${{ format(matrix.label, matrix.vcpu, matrix.mem) }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false # one provider failing must not cancel the rest
+      matrix:
+        provider: [monkci, namespace, blacksmith, depot, warpbuild]
+        vcpu: [4, 8]
+        run: ${{ fromJSON(inputs.repeats) }}
+        include:
+          # runner label per provider: {0} = vcpu, {1} = memory GB (only Namespace uses it)
+          - { provider: monkci,     label: 'monkci-ubuntu-24.04-{0}' }
+          - { provider: namespace,  label: 'nscloud-ubuntu-24.04-amd64-{0}x{1}' }
+          - { provider: blacksmith, label: 'blacksmith-{0}vcpu-ubuntu-2404' }
+          - { provider: depot,      label: 'depot-ubuntu-24.04-{0}' }
+          - { provider: warpbuild,  label: 'warp-ubuntu-2404-x64-{0}x' }
+          - { vcpu: 4, mem: 8 }
+          - { vcpu: 8, mem: 16 }
+    env:
+      PROVIDER: ${{ matrix.provider }}
+      VCPU: ${{ matrix.vcpu }}
+      RUN: ${{ matrix.run }}
+      LABEL: ${{ format(matrix.label, matrix.vcpu, matrix.mem) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install measuring tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sysbench sysstat time
+
+      # Untimed setup. Rust comes from upstream's rust-toolchain.toml, so every runner uses the same version.
+      - name: Toolchain, system deps, crates (untimed)
+        working-directory: upstream
+        run: |
+          command -v rustup || { curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; export PATH="$HOME/.cargo/bin:$PATH"; }
+          rustup toolchain install 2>/dev/null || rustup show
+          ./script/linux
+          cargo fetch
+
+      - name: System info and fixed-work sysbench
+        run: |
+          set +e
+          OUT=$RUNNER_TEMP/bench; mkdir -p "$OUT"
+          n=$(nproc)
+          ttime() { awk '/total time:/ {sub("s","",$3); print $3}'; }
+          sysbench cpu --threads="$n" --time=3 run >/dev/null # warm-up
+          export SB_T1=$(sysbench cpu --threads=1 --events="$SYSBENCH_EVENTS" --time=0 run | ttime)
+          export SB_TN=$(sysbench cpu --threads="$n" --events=$((SYSBENCH_EVENTS * n)) --time=0 run | ttime)
+          export NPROC=$n MODEL="$(lscpu | sed -n 's/^Model name: *//p')" \
+                 TPC="$(lscpu | sed -n 's/^Thread(s) per core: *//p')" \
+                 MEM_GIB="$(free -g | awk '/Mem:/{print $2}')" \
+                 RUSTC="$(cd upstream && rustc -V)" ZED_COMMIT="$(git -C upstream rev-parse HEAD)" \
+                 KERNEL="$(uname -r)" WORK_FS="$(findmnt -no FSTYPE,SOURCE -T "$GITHUB_WORKSPACE")"
+          python3 -c 'import json,os
+          keys="PROVIDER VCPU RUN LABEL NPROC MODEL TPC MEM_GIB SB_T1 SB_TN SYSBENCH_EVENTS RUSTC ZED_COMMIT KERNEL WORK_FS".split()
+          json.dump({k.lower(): os.environ.get(k,"") for k in keys}, open(os.environ["RUNNER_TEMP"]+"/bench/meta.json","w"), indent=1)'
+          cat "$OUT/meta.json"
+
+      - name: Cold build, timed and monitored
+        working-directory: upstream
+        run: |
+          set +e
+          OUT=$RUNNER_TEMP/bench
+          test -z "${RUSTC_WRAPPER:-}" || { echo "RUSTC_WRAPPER=$RUSTC_WRAPPER is set; this must be a cache-free build"; exit 1; }
+          cargo clean
+          export LC_ALL=C S_TIME_FORMAT=ISO
+          for r in cpu io memory; do cat /proc/pressure/$r > "$OUT/psi-$r-before.txt" 2>/dev/null; done
+          mpstat -P ALL 1 > "$OUT/mpstat.txt" & P1=$!
+          iostat -dxy 1 > "$OUT/iostat.txt" & P2=$!
+          /usr/bin/time -v -o "$OUT/time.txt" cargo build --release > "$OUT/build.log" 2>&1
+          rc=$?
+          kill $P1 $P2; wait $P1 $P2 2>/dev/null
+          for r in cpu io memory; do cat /proc/pressure/$r > "$OUT/psi-$r-after.txt" 2>/dev/null; done
+          echo "$rc" > "$OUT/build-exit-code"
+          grep -E 'Elapsed|User time|System time|Percent of CPU|Maximum resident' "$OUT/time.txt"
+          [ "$rc" = 0 ] || { tail -30 "$OUT/build.log"; exit "$rc"; }
+
+      - name: Upload raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ matrix.provider }}-${{ matrix.vcpu }}-r${{ matrix.run }}
+          path: ${{ runner.temp }}/bench
+          retention-days: 30
+
+  aggregate:
+    needs: bench
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bench-*
+          path: artifacts
+      - name: Summarize
+        run: python3 .github/scripts/aggregate_bench.py artifacts --csv results.csv >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: results.csv
