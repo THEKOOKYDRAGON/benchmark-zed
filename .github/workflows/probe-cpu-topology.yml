@@ -1,0 +1,85 @@
+name: Probe runner CPU topology and disk
+# Answers, per provider: how many physical cores are behind the vCPUs (SMT on or off),
+# what instance type it really is (when a cloud metadata service answers), and what disk the job runs on.
+# Reads no credentials: the cloud metadata calls ask only for the machine/instance type.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe:
+    name: ${{ matrix.provider }}-${{ matrix.vcpu }}
+    runs-on: ${{ format(matrix.label, matrix.vcpu, matrix.mem) }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # one provider failing must not cancel the rest
+      matrix:
+        provider: [blacksmith, depot, namespace, warpbuild, checklane, avrea, monkci]
+        vcpu: [4, 8]
+        include:
+          # runner label per provider: {0} = vcpu, {1} = memory GB (only Namespace uses it)
+          - { provider: blacksmith, label: 'blacksmith-{0}vcpu-ubuntu-2404' }
+          - { provider: depot,      label: 'depot-ubuntu-24.04-{0}' }
+          - { provider: namespace,  label: 'nscloud-ubuntu-24.04-amd64-{0}x{1}' }
+          - { provider: warpbuild,  label: 'warp-ubuntu-2404-x64-{0}x' }
+          - { provider: checklane,  label: 'checklane-{0}vcpu' }
+          - { provider: avrea,      label: 'avrea-ubuntu-latest-{0}-vcpu' }
+          - { provider: monkci,     label: 'monkci-ubuntu-24.04-{0}' }
+          - { vcpu: 4, mem: 8 }
+          - { vcpu: 8, mem: 16 }
+    steps:
+      - name: Install sysbench
+        run: command -v sysbench || { sudo apt-get update -qq && sudo apt-get install -y -qq sysbench; }
+
+      - name: Probe
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          VCPU: ${{ matrix.vcpu }}
+        run: |
+          set -u
+          eps() { awk '/events per second/ {print $4}'; }   # sysbench events/s
+          steal() { awk '/^cpu /{print $9, $2+$3+$4+$5+$6+$7+$8+$9}' /proc/stat; }
+          M=169.254.169.254
+          {
+          echo "## $PROVIDER, $VCPU vCPU"
+          echo '```'
+          echo "--- What the VM reports"
+          echo "nproc: $(nproc)"
+          lscpu | grep -E '^(Model name|CPU\(s\)|Thread\(s\) per core|Core\(s\) per socket|Socket\(s\)|Hypervisor vendor)'
+          echo "sibling sets (CPUs sharing a core): $(cat /sys/devices/system/cpu/cpu*/topology/thread_siblings_list | sort -u | tr '\n' ' ')"
+          echo "memory GiB: $(free -g | awk '/Mem:/{print $2}')"
+          echo "dmi: $(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null | tr '\n' ' ')"
+
+          echo "--- Instance type from cloud metadata (empty = no such service)"
+          echo "gcp:   $(curl -s -m 2 -H Metadata-Flavor:Google http://$M/computeMetadata/v1/instance/machine-type | grep -oE 'machineTypes/[a-z0-9-]+$')"
+          T=$(curl -s -m 2 -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://$M/latest/api/token)
+          echo "aws:   $(curl -s -m 2 ${T:+-H "X-aws-ec2-metadata-token: $T"} http://$M/latest/meta-data/instance-type | grep -E '^[a-z0-9-]+\.[a-z0-9]+$')"
+          echo "azure: $(curl -s -m 2 -H Metadata:true "http://$M/metadata/instance/compute/vmSize?api-version=2021-02-01&format=text" | grep -E '^Standard_')"
+
+          echo "--- CPU throughput (sysbench, 10 s each)"
+          s0=$(steal)
+          one=$(sysbench cpu --threads=1 --time=10 run | eps)
+          all=$(sysbench cpu --threads="$(nproc)" --time=10 run | eps)
+          s1=$(steal)
+          echo "1 thread: $one   all threads: $all   ratio: $(echo "$all / $one" | bc -l | cut -c1-4)"
+          echo "  ratio ~= nproc -> every vCPU has its own core;  ratio ~= nproc/2 -> 2 vCPUs per core"
+          echo "steal during the test: $(echo "$s0 $s1" | awk '{d=$4-$2; if (d>0) printf "%.1f%%", 100*($3-$1)/d; else print "n/a"}')"
+
+          echo "--- Pair test: two pinned threads; ~1.0x = same physical core, ~2.0x = separate cores"
+          base=$(taskset -c 0 sysbench cpu --threads=1 --time=3 run | eps)
+          n=$(nproc); shared=0
+          for ((i=0; i<n; i++)); do for ((j=i+1; j<n; j++)); do
+            a=$(mktemp); b=$(mktemp)
+            taskset -c $i sysbench cpu --threads=1 --time=3 run | eps > "$a" &
+            taskset -c $j sysbench cpu --threads=1 --time=3 run | eps > "$b" &
+            wait
+            r=$(echo "($(cat "$a") + $(cat "$b")) / $base" | bc -l | cut -c1-4); rm -f "$a" "$b"
+            if (( $(echo "$r < 1.5" | bc -l) )); then echo "cpu$i+cpu$j: ${r}x  <- share a core"; shared=$((shared+1)); fi
+          done; done
+          echo "pairs sharing a core: $shared  (0 = no SMT siblings seen)"
+
+          echo "--- Disk the job runs on"
+          findmnt -no SOURCE,FSTYPE,OPTIONS -T "$GITHUB_WORKSPACE" | sed 's/^/workspace: /'
+          findmnt -no SOURCE,FSTYPE,OPTIONS -T "$RUNNER_TEMP" | sed 's/^/runner_temp: /'
+          lsblk -d -o NAME,SIZE,ROTA,MODEL | grep -v '^loop'
+          echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
