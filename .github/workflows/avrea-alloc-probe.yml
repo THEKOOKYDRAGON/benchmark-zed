@@ -1,8 +1,19 @@
 name: avrea-alloc-probe
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: probe or collect
+        default: probe
+      collector:
+        description: runner label for collect mode
+        default: blacksmith-2vcpu-ubuntu-2404
+permissions:
+  contents: write
+  actions: read
 jobs:
   avrea:
+    if: ${{ inputs.mode == 'probe' }}
     name: avrea | ${{ matrix.label }}
     strategy:
       fail-fast: false
@@ -12,3 +23,123 @@ jobs:
     steps:
       - name: probe
         run: echo "probe avrea ${{ matrix.label }} $(date -u +%FT%TZ)"
+  collect:
+    if: ${{ inputs.mode == 'collect' }}
+    name: collect
+    runs-on: ${{ inputs.collector }}
+    steps:
+      - name: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, datetime, statistics, base64
+
+          repo = os.environ["REPO"]
+          tok = os.environ["GH_TOKEN"]
+          api = "https://api.github.com/repos/" + repo
+
+          def get(url):
+              req = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + tok,
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "alloc-bench",
+              })
+              with urllib.request.urlopen(req) as r:
+                  return json.load(r)
+
+          def parse(t):
+              return datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+
+          wid = None
+          for w in get(api + "/actions/workflows").get("workflows", []):
+              if w.get("path", "").endswith("avrea-alloc-probe.yml"):
+                  wid = w["id"]
+          if wid is None:
+              raise SystemExit("workflow not found")
+
+          runs = []
+          page = 1
+          while True:
+              d = get(api + "/actions/workflows/%d/runs?per_page=100&page=%d" % (wid, page))
+              rs = d.get("workflow_runs", [])
+              runs += rs
+              if len(rs) < 100:
+                  break
+              page += 1
+
+          samples = {}
+          for r in runs:
+              if r.get("status") != "completed":
+                  continue
+              jd = get(api + "/actions/runs/%d/jobs?per_page=100&filter=all" % r["id"])
+              for j in jd.get("jobs", []):
+                  if not j.get("started_at") or not j.get("created_at"):
+                      continue
+                  if j.get("conclusion") == "skipped":
+                      continue
+                  name = j.get("name", "")
+                  if "|" not in name:
+                      continue
+                  prov, label = [x.strip() for x in name.split("|", 1)]
+                  d0 = (parse(j["started_at"]) - parse(j["created_at"])).total_seconds()
+                  samples.setdefault((prov, label), []).append(d0)
+
+          def pct(v, p):
+              v = sorted(v)
+              if len(v) == 1:
+                  return v[0]
+              k = (len(v) - 1) * p / 100.0
+              lo = int(k)
+              hi = min(lo + 1, len(v) - 1)
+              return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+          rows = []
+          for (prov, label) in sorted(samples):
+              v = samples[(prov, label)]
+              rows.append({
+                  "provider": prov, "label": label, "n": len(v),
+                  "mean_s": round(statistics.mean(v), 1),
+                  "p50_s": round(pct(v, 50), 1),
+                  "p95_s": round(pct(v, 95), 1),
+                  "p99_s": round(pct(v, 99), 1),
+                  "min_s": round(min(v), 1), "max_s": round(max(v), 1),
+              })
+
+          out = {"generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                 "runs_scanned": len(runs), "configs": rows}
+          body = json.dumps(out, indent=1)
+          print(body)
+
+          lines = ["| provider | label | n | mean | p50 | p95 | p99 |", "|---|---|---|---|---|---|---|"]
+          for r in rows:
+              lines.append("| %s | %s | %d | %.1f | %.1f | %.1f | %.1f |" % (r["provider"], r["label"], r["n"], r["mean_s"], r["p50_s"], r["p95_s"], r["p99_s"]))
+          table = "\n".join(lines)
+          print(table)
+          sp = os.environ.get("GITHUB_STEP_SUMMARY")
+          if sp:
+              with open(sp, "a") as f:
+                  f.write(table + "\n")
+
+          try:
+              path = "avrea-results.json"
+              sha = None
+              try:
+                  cur = get(api + "/contents/" + path)
+                  sha = cur.get("sha")
+              except Exception:
+                  pass
+              data = {"message": "allocation results", "content": base64.b64encode(body.encode()).decode()}
+              if sha:
+                  data["sha"] = sha
+              req = urllib.request.Request(api + "/contents/" + path, data=json.dumps(data).encode(), method="PUT",
+                  headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "alloc-bench",
+                           "Content-Type": "application/json"})
+              with urllib.request.urlopen(req) as r:
+                  print("committed avrea-results.json", r.status)
+          except Exception as e:
+              print("commit failed:", e)
+          PY
