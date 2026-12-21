@@ -1,0 +1,14 @@
+name: avrea-alloc-probe
+on:
+  workflow_dispatch:
+jobs:
+  avrea:
+    name: avrea | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["avrea-ubuntu-24.04-1-vcpu", "avrea-ubuntu-24.04-2-vcpu", "avrea-ubuntu-24.04-4-vcpu-8gb", "avrea-ubuntu-24.04-4-vcpu", "avrea-ubuntu-24.04-8-vcpu-16gb", "avrea-ubuntu-24.04-8-vcpu", "avrea-ubuntu-24.04-16-vcpu", "avrea-ubuntu-24.04-32-vcpu"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: probe
+        run: echo "probe avrea ${{ matrix.label }} $(date -u +%FT%TZ)"
