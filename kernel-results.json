@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-29T23:09:25.388493+00:00",
+ "generated_at": "2026-12-29T23:12:27.816270+00:00",
  "repo": "THEKOOKYDRAGON/benchmark-zed",
- "runs_scanned": 2,
+ "runs_scanned": 3,
  "configs": [],
  "other_started_without_kernel": [
   {
@@ -14,7 +14,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:15Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -26,7 +26,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:14Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -38,7 +38,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:14Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -50,7 +50,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:14Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -62,7 +62,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:14Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -74,7 +74,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:15Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -86,7 +86,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:15Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   },
   {
    "provider": "avrea",
@@ -98,7 +98,7 @@
    "conclusion": "success",
    "created_at": "2026-12-29T23:04:08Z",
    "started_at": "2026-12-29T23:04:25Z",
-   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+   "log_error": "File is not a zip file"
   }
  ],
  "never_started": []
