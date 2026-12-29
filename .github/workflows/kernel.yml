@@ -1,0 +1,373 @@
+name: kernel-report
+run-name: kernel ${{ inputs.provider }}
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: provider key, all, or collect
+        default: all
+      collector:
+        description: runner label for collect mode
+        default: ubuntu-latest
+permissions:
+  contents: write
+  actions: read
+jobs:
+  blacksmith:
+    if: ${{ inputs.provider == 'all' || inputs.provider == 'blacksmith' }}
+    name: blacksmith | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["blacksmith-2vcpu-ubuntu-2404", "blacksmith-4vcpu-ubuntu-2404", "blacksmith-8vcpu-ubuntu-2404", "blacksmith-16vcpu-ubuntu-2404", "blacksmith-32vcpu-ubuntu-2404"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: kernel
+        env:
+          PROVIDER: blacksmith
+          LABEL: ${{ matrix.label }}
+        run: |
+          R=$(uname -r); M=$(uname -m); A=$(uname -a); O=$(head -n1 /etc/os-release 2>/dev/null || echo unknown)
+          echo "===== KERNEL REPORT ====="
+          echo "provider: $PROVIDER"
+          echo "label: $LABEL"
+          echo "uname -r: $R"
+          echo "uname -m: $M"
+          echo "uname -a: $A"
+          echo "os-release: $O"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_release|$R"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_arch|$M"
+          echo "KERNEL|$PROVIDER|$LABEL|uname_a|$A"
+          echo "KERNEL|$PROVIDER|$LABEL|os_line|$O"
+          {
+            echo "### $PROVIDER $LABEL"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| kernel release | $R |"
+            echo "| arch | $M |"
+            echo "| uname -a | $A |"
+            echo "| os-release | $O |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  depot:
+    if: ${{ inputs.provider == 'all' || inputs.provider == 'depot' }}
+    name: depot | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["depot-ubuntu-24.04", "depot-ubuntu-24.04-4", "depot-ubuntu-24.04-8", "depot-ubuntu-24.04-16", "depot-ubuntu-24.04-32", "depot-ubuntu-24.04-64"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: kernel
+        env:
+          PROVIDER: depot
+          LABEL: ${{ matrix.label }}
+        run: |
+          R=$(uname -r); M=$(uname -m); A=$(uname -a); O=$(head -n1 /etc/os-release 2>/dev/null || echo unknown)
+          echo "===== KERNEL REPORT ====="
+          echo "provider: $PROVIDER"
+          echo "label: $LABEL"
+          echo "uname -r: $R"
+          echo "uname -m: $M"
+          echo "uname -a: $A"
+          echo "os-release: $O"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_release|$R"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_arch|$M"
+          echo "KERNEL|$PROVIDER|$LABEL|uname_a|$A"
+          echo "KERNEL|$PROVIDER|$LABEL|os_line|$O"
+          {
+            echo "### $PROVIDER $LABEL"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| kernel release | $R |"
+            echo "| arch | $M |"
+            echo "| uname -a | $A |"
+            echo "| os-release | $O |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  namespace:
+    if: ${{ inputs.provider == 'all' || inputs.provider == 'namespace' }}
+    name: namespace | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["nscloud-ubuntu-24.04-amd64-2x4", "nscloud-ubuntu-24.04-amd64-4x8", "nscloud-ubuntu-24.04-amd64-8x16", "nscloud-ubuntu-24.04-amd64-16x32", "nscloud-ubuntu-24.04-amd64-32x64"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: kernel
+        env:
+          PROVIDER: namespace
+          LABEL: ${{ matrix.label }}
+        run: |
+          R=$(uname -r); M=$(uname -m); A=$(uname -a); O=$(head -n1 /etc/os-release 2>/dev/null || echo unknown)
+          echo "===== KERNEL REPORT ====="
+          echo "provider: $PROVIDER"
+          echo "label: $LABEL"
+          echo "uname -r: $R"
+          echo "uname -m: $M"
+          echo "uname -a: $A"
+          echo "os-release: $O"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_release|$R"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_arch|$M"
+          echo "KERNEL|$PROVIDER|$LABEL|uname_a|$A"
+          echo "KERNEL|$PROVIDER|$LABEL|os_line|$O"
+          {
+            echo "### $PROVIDER $LABEL"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| kernel release | $R |"
+            echo "| arch | $M |"
+            echo "| uname -a | $A |"
+            echo "| os-release | $O |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  avrea:
+    if: ${{ inputs.provider == 'all' || inputs.provider == 'avrea' }}
+    name: avrea | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["avrea-ubuntu-24.04-1-vcpu", "avrea-ubuntu-24.04-2-vcpu", "avrea-ubuntu-24.04-4-vcpu-8gb", "avrea-ubuntu-24.04-4-vcpu", "avrea-ubuntu-24.04-8-vcpu-16gb", "avrea-ubuntu-24.04-8-vcpu", "avrea-ubuntu-24.04-16-vcpu", "avrea-ubuntu-24.04-32-vcpu"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: kernel
+        env:
+          PROVIDER: avrea
+          LABEL: ${{ matrix.label }}
+        run: |
+          R=$(uname -r); M=$(uname -m); A=$(uname -a); O=$(head -n1 /etc/os-release 2>/dev/null || echo unknown)
+          echo "===== KERNEL REPORT ====="
+          echo "provider: $PROVIDER"
+          echo "label: $LABEL"
+          echo "uname -r: $R"
+          echo "uname -m: $M"
+          echo "uname -a: $A"
+          echo "os-release: $O"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_release|$R"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_arch|$M"
+          echo "KERNEL|$PROVIDER|$LABEL|uname_a|$A"
+          echo "KERNEL|$PROVIDER|$LABEL|os_line|$O"
+          {
+            echo "### $PROVIDER $LABEL"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| kernel release | $R |"
+            echo "| arch | $M |"
+            echo "| uname -a | $A |"
+            echo "| os-release | $O |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  jog:
+    if: ${{ inputs.provider == 'all' || inputs.provider == 'jog' }}
+    name: jog | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["jog", "jog-4vcpu", "jog-8vcpu", "jog-16vcpu", "jog-32vcpu"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: kernel
+        env:
+          PROVIDER: jog
+          LABEL: ${{ matrix.label }}
+        run: |
+          R=$(uname -r); M=$(uname -m); A=$(uname -a); O=$(head -n1 /etc/os-release 2>/dev/null || echo unknown)
+          echo "===== KERNEL REPORT ====="
+          echo "provider: $PROVIDER"
+          echo "label: $LABEL"
+          echo "uname -r: $R"
+          echo "uname -m: $M"
+          echo "uname -a: $A"
+          echo "os-release: $O"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_release|$R"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_arch|$M"
+          echo "KERNEL|$PROVIDER|$LABEL|uname_a|$A"
+          echo "KERNEL|$PROVIDER|$LABEL|os_line|$O"
+          {
+            echo "### $PROVIDER $LABEL"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| kernel release | $R |"
+            echo "| arch | $M |"
+            echo "| uname -a | $A |"
+            echo "| os-release | $O |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  jogmax:
+    if: ${{ inputs.provider == 'all' || inputs.provider == 'jogmax' }}
+    name: jogmax | ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["jog-max", "jog-max-4vcpu", "jog-max-8vcpu", "jog-max-16vcpu", "jog-max-32vcpu"]
+    runs-on: ${{ matrix.label }}
+    steps:
+      - name: kernel
+        env:
+          PROVIDER: jogmax
+          LABEL: ${{ matrix.label }}
+        run: |
+          R=$(uname -r); M=$(uname -m); A=$(uname -a); O=$(head -n1 /etc/os-release 2>/dev/null || echo unknown)
+          echo "===== KERNEL REPORT ====="
+          echo "provider: $PROVIDER"
+          echo "label: $LABEL"
+          echo "uname -r: $R"
+          echo "uname -m: $M"
+          echo "uname -a: $A"
+          echo "os-release: $O"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_release|$R"
+          echo "KERNEL|$PROVIDER|$LABEL|kernel_arch|$M"
+          echo "KERNEL|$PROVIDER|$LABEL|uname_a|$A"
+          echo "KERNEL|$PROVIDER|$LABEL|os_line|$O"
+          {
+            echo "### $PROVIDER $LABEL"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| kernel release | $R |"
+            echo "| arch | $M |"
+            echo "| uname -a | $A |"
+            echo "| os-release | $O |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  collect:
+    if: ${{ inputs.provider == 'collect' }}
+    name: collect
+    runs-on: ${{ inputs.collector }}
+    steps:
+      - name: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, io, re, json, base64, zipfile, urllib.request, datetime
+
+          repo = os.environ["REPO"]
+          tok = os.environ["GH_TOKEN"]
+          api = "https://api.github.com/repos/" + repo
+
+          def get(url, raw=False):
+              req = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + tok,
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "kernel-report",
+              })
+              with urllib.request.urlopen(req) as r:
+                  if raw:
+                      return r.read()
+                  return json.load(r)
+
+          wid = None
+          for w in get(api + "/actions/workflows").get("workflows", []):
+              if w.get("path", "").endswith("kernel.yml"):
+                  wid = w["id"]
+          if wid is None:
+              raise SystemExit("kernel workflow not found")
+
+          runs = []
+          page = 1
+          while True:
+              d = get(api + "/actions/workflows/%d/runs?per_page=100&page=%d" % (wid, page))
+              rs = d.get("workflow_runs", [])
+              runs += rs
+              if len(rs) < 100:
+                  break
+              page += 1
+
+          rows = []
+          never_started = []
+          for r in runs:
+              jd = get(api + "/actions/runs/%d/jobs?per_page=100&filter=all" % r["id"])
+              for j in jd.get("jobs", []):
+                  name = j.get("name", "")
+                  if "|" not in name:
+                      continue
+                  prov, label = [x.strip() for x in name.split("|", 1)]
+                  if j.get("conclusion") == "skipped":
+                      continue
+                  entry = {
+                      "provider": prov, "label": label,
+                      "run_id": r["id"], "run_url": r["html_url"], "job_id": j["id"],
+                      "status": j.get("status"), "conclusion": j.get("conclusion"),
+                      "created_at": j.get("created_at"), "started_at": j.get("started_at"),
+                  }
+                  if not j.get("started_at"):
+                      never_started.append(entry)
+                      continue
+                  try:
+                      blob = get(api + "/actions/jobs/%d/logs" % j["id"], raw=True)
+                      zf = zipfile.ZipFile(io.BytesIO(blob))
+                      text = "\n".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist())
+                  except Exception as e:
+                      entry["log_error"] = str(e)
+                      rows.append(entry)
+                      continue
+                  for line in text.splitlines():
+                      m = re.search(r"KERNEL\|([^|]*)\|([^|]*)\|([a-z_]+)\|(.*)$", line)
+                      if m:
+                          entry[m.group(3)] = m.group(4).strip()
+                  rows.append(entry)
+
+          def key(e):
+              return (e["provider"], e["label"], e.get("started_at") or "")
+
+          latest = {}
+          for e in sorted(rows, key=key):
+              if e.get("kernel_release"):
+                  latest[(e["provider"], e["label"])] = e
+
+          out = {
+              "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "repo": repo,
+              "runs_scanned": len(runs),
+              "configs": list(latest.values()),
+              "other_started_without_kernel": [e for e in rows if not e.get("kernel_release")],
+              "never_started": never_started,
+          }
+          body = json.dumps(out, indent=1)
+          print(body)
+
+          lines = ["| provider | label | kernel release | arch | os-release first line |",
+                   "|---|---|---|---|---|"]
+          for e in sorted(latest.values(), key=lambda x: (x["provider"], x["label"])):
+              lines.append("| %s | %s | %s | %s | %s |" % (
+                  e["provider"], e["label"], e.get("kernel_release", ""),
+                  e.get("kernel_arch", ""), e.get("os_line", "")))
+          table = "\n".join(lines)
+          print(table)
+          sp = os.environ.get("GITHUB_STEP_SUMMARY")
+          if sp:
+              with open(sp, "a") as f:
+                  f.write("## kernel report\n\n" + table + "\n")
+              if never_started:
+                  with open(sp, "a") as f:
+                      f.write("\n### never started\n\n")
+                      for e in never_started:
+                          f.write("- %s %s (%s)\n" % (e["provider"], e["label"], e.get("status")))
+
+          for path, content in (("kernel-results.json", body), ("kernel-results.md", table + "\n")):
+              try:
+                  sha = None
+                  try:
+                      sha = get(api + "/contents/" + path).get("sha")
+                  except Exception:
+                      pass
+                  data = {"message": "kernel report: " + path, "content": base64.b64encode(content.encode()).decode()}
+                  if sha:
+                      data["sha"] = sha
+                  req = urllib.request.Request(api + "/contents/" + path, data=json.dumps(data).encode(), method="PUT",
+                      headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+                               "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "kernel-report",
+                               "Content-Type": "application/json"})
+                  with urllib.request.urlopen(req) as r:
+                      print("committed", path, r.status)
+              except Exception as e:
+                  print("commit failed for", path, ":", e)
+          PY
