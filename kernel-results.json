@@ -1,0 +1,105 @@
+{
+ "generated_at": "2026-12-29T23:09:25.388493+00:00",
+ "repo": "THEKOOKYDRAGON/benchmark-zed",
+ "runs_scanned": 2,
+ "configs": [],
+ "other_started_without_kernel": [
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-1-vcpu",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319228,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:15Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-8-vcpu-16gb",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319452,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:14Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-8-vcpu",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319488,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:14Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-4-vcpu-8gb",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319515,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:14Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-4-vcpu",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319568,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:14Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-2-vcpu",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319589,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:15Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-32-vcpu",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319607,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:15Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  },
+  {
+   "provider": "avrea",
+   "label": "avrea-ubuntu-24.04-16-vcpu",
+   "run_id": 52633155030,
+   "run_url": "https://github.com/THEKOOKYDRAGON/benchmark-zed/actions/runs/52633155030",
+   "job_id": 162876319709,
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-29T23:04:08Z",
+   "started_at": "2026-12-29T23:04:25Z",
+   "log_error": "HTTP Error 401: Server failed to authenticate the request. Please refer to the information in the www-authenticate header."
+  }
+ ],
+ "never_started": []
+}
