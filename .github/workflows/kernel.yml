@@ -317,16 +317,28 @@ jobs:
                       continue
                   try:
                       blob = get(api + "/actions/jobs/%d/logs" % j["id"], raw=True, accept="*/*")
-                      zf = zipfile.ZipFile(io.BytesIO(blob))
-                      text = "\n".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist())
                   except Exception as e:
                       entry["log_error"] = str(e)
+                      rows.append(entry)
+                      continue
+                  text = None
+                  if blob[:2] == b"PK":
+                      try:
+                          zf = zipfile.ZipFile(io.BytesIO(blob))
+                          text = "\n".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist())
+                      except Exception as e:
+                          entry["log_error"] = "zip: %s" % e
+                  else:
+                      text = blob.decode("utf-8", "replace")
+                  if text is None:
                       rows.append(entry)
                       continue
                   for line in text.splitlines():
                       m = re.search(r"KERNEL\|([^|]*)\|([^|]*)\|([a-z_]+)\|(.*)$", line)
                       if m:
                           entry[m.group(3)] = m.group(4).strip()
+                  if not entry.get("kernel_release"):
+                      entry["log_snippet"] = text[:300]
                   rows.append(entry)
 
           def key(e):
